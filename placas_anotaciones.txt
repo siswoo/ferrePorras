@@ -1,0 +1,66 @@
+nombre: placa huella caracol
+
+666 varillas
+400 bultos de cemento 
+650 flejes de 15*15 3/8
+3 discos de corte de 9p
+960 S de 30cm 3/8
+
+-----------------------
+
+nombre: placa huella aguasal
+
+800 varillas
+670 de cemento
+650 flejes de 15*15 3/8
+960 S de 30cm 3/8
+60m de gravilla
+58m de arena
+3 discos de 7
+3 discos de 9
+3 cajas de puntilla
+65kg de alambre de amarre
+
+-----------------------
+
+nombre: placa huella pistoraque
+
+800 varillas
+25 kg de alambre
+1 disco de 9
+650 flejes 15x15 3/8
+960 S de 30 3/8
+2 cajas de puntilla
+2 volquetadas de 17m de arena negra
+1 volquetada de 17m de arena negra
+3 volquetadas de 17m de gravilla 
+
+-----------------------
+
+nombre: platea carare
+
+30 mallas electrosoldadas 4mm
+2kg de alambre
+90 bultos de cemento
+9 bultos de cemento
+120 bultos de cemento
+1 volquetada de 17m de arena negra
+1 volquetada de 17m de gravilla
+
+-----------------------
+
+nombre: placa huella alquileres y transportes
+
+1 alquiler de trompo 80000
+1 transporte manote 70000
+1 transporte pistoraque 40000
+
+
+
+-----------------------
+
+
+
+
+
+

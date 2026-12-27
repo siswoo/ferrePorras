@@ -1,0 +1,133 @@
+adicionales:
+
+fiadores: solo nombre y monto, adicionalmente un campo de comentarios y pueden ser varios, estatus,
+fecha de creacion, y fecha de cada comentario, numero de whatsapp.
+
+-> la opcion de que se envien mensajes al whatsapp para recordar el monto pendiente en la ferreteria
+
+- colocarle categorias a los productos
+
+- impresion de facturas con opcion a envio de dicha factura en pdf a un numero de whatsapp
+
+- en la venta aunque no tenemos algo que diga cuanto tenemos de stock igualmente en la venta queremos que salga la cantidad vendida de cada producto
+
+- un apartado de soporte de capturas de transferencias
+-> puede ser con un QR impreso y que cada cliente mande la imagen en un apartado de cargar imagen, y luego en otro modulo poder organiar las imagenes y colocarlas a sus debidas ventas
+
+- buscar una manera de unir nequi al sistema con alguna idea loca que nos sirva para algo
+
+- hacer un modulo de alquiler de herramientas
+
+- modulo de viajes de entrega donde se reflejan los viajes pendientes y entregados con notificaciones al día, para saber que dia y que hora toca entregar viajes y a que direccion, cuantos productos y cualquier cosa que se te ocurra que innove
+
+- boton de eportacion de cada modulo el cual necesitemos dichos eportables de ecel
+
+
+para venir al local - lunes martes, miercoles. 
+
+
+x historial de recibos de la venta enviados junto con el numero y los datos que conlleva
+x que en la venta este mostrando el subtotal de todos los productos cada uno para ir viendo cuanto es la unidad y el multiplo de la cantidad
+x la posibilidad de ir haciendo varias ventas a la vez ya que algunos clientes siguen pidiendon y se van atendiendo otros a la par, especialmente que no se pierda el registro que ya llevo de alguno, ya que a veces puedo cerrar la ventana por error y se pierde la venta que voy anotando y es horrible 
+
+- a veces se puede agregar un valor de transporte a la venta entonces no sé donde iria si en el total reflejado en la venta como tal o luego de llevarlo a el modulo "envios"
+- yo creo que debemos separar los privilegios del admin a los demas usuarios, es posible? pero sin un modulo de roles ni nada de eso solo que detecte si el usuario es admin y ya me queda pendiente pensar que modulos podran ver y cuales no. 
+
+x poder modificar una venta ya realizada porque me puedo equivocar en algun dato y darle a actualizar pero que solo lo pueda hacer el admin
+x en el inventario de productos colocar una paginacion a ese listado
+x no me gusta depender del internet, que usa internet en nuestro sistema? aparte de los css para ponerlo 100% local 
+x que me de la opcion de guardar nuevo producto aunque existan referencias de productos parecidas en la venta ya que solo aparece el "+ agregar producto" solo cuando no hay coincidencias y me quita tiempo
+
+- necesito poder subir la informacion de un archivo excel .xlsx a el sistema solo para cargar los fiadores el cual tiene las columnas A vacia (no carga nada), B Nombre del cliente (las filas 1,2 son los titulos no se deben cargar), C Valor deuda, D Estado (que es como los comentarios)
+
+x en una venta se pueden colocar varios tipos de pago, es decir una cantidad en transferencia y otra en efectivo por ejemplo y que te diga cuanto va restando de una cantidad a otra
+x en un viaje de despacho de materiales puede ser que no se les envie todos los materiales a veces, que podemos hacer en ese caso? como lo organizamos en el sistema y como le enviamos al whatsapp la informacion de dicho envio? como puedo marcar o desmarcar que items se envian y cuales no?
+
+x agregar a quien va la factura de ventas.php con la opcion de que el cliente sea anonimo, o se le pueda agregar el nombre del cliente (el numero de whatsapp es opcional) pero al menos con el nombre para que se guarde automaticamente en la base de datos de clientes de una vez ya que cada recibo debe ir enlazado con un cliente asi sea anonimo, tanto en ventas.php como en index.php a la hora de hacer la venta.
+
+x que desde el modulo de index.php se pueda tener un boton que sea no de ventas como tal sino de cotizaciones y que se guarden en un apartado para que si luego al tiempo se deciden y compran pero los productos han sido cambiados o el precio o algo, que con otro boton se pasen a una venta pero no hecha sino como haciendose si me entiendes ? para luego "procesar la venta"
+
+- en los envios se pueden hacer varios viajes y necesitamos un control de lo que se ha enviado a que hora que fecha y vamos descontando una cantidad de items hasta que ya queda saldado el viaje
+- lo otro 
+
+- cambiar en los mensajes de whatsapp el nombre de ferreteria pauna por Ferresoluciones Porras
+
+- un estado extra en los envios que se un mensaje de "su pedido se esta alistando, con los siguientes materiales"
+
+- en el estado de envio entregado agregar un mensaje al final que sea de -> si hay alguna incorformidad con su entrega, por favor llamar a este numero lo antes posible, muchas gracias!
+
+- cambiar todos los productos por holcim
+- quitar en el mensaje de whatsapp quitar la X de tal cantidad del producto en el listado
+
+
+-----------------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------------
+
+
+Vamos a analizar en detalle y de forma muy práctica los costos y requisitos de esas dos opciones que te interesan (la API Oficial de WhatsApp y la integración de datáfonos/pasarelas de pago).
+
+Costo de la API Oficial de WhatsApp Cloud (Opción 1)
+Meta (dueña de WhatsApp) cambió su modelo de cobro y ahora se basa en "Conversaciones de 24 horas". Esto significa que cuando le escribes a un cliente (o él te escribe), se abre una ventana de 24 horas donde todos los mensajes que se envíen son gratuitos. Solo pagas por "abrir" la conversación.
+
+1. Tarifas de Meta (aproximadas para Colombia en USD):
+Meta clasifica las conversaciones en categorías:
+
+Servicio (Iniciada por el usuario): Si el cliente escanea tu QR y te escribe primero para mandar el comprobante. Costo: ~$0.008 USD por conversación.
+Utilidad (Iniciada por tu negocio): Si tu sistema le envía un recordatorio de cobro de alquiler o fiador. Costo: ~$0.012 USD por conversación.
+Regalo de Meta: Meta te regala 1.000 conversaciones de Servicio gratuitas al mes. Si la mayoría de tus interacciones son clientes enviándote comprobantes, el costo de Meta podría ser $0 USD.
+2. Costo de Infraestructura / Proveedor (BSP):
+Para conectar tu sistema a la API oficial necesitas un intermediario o usar Meta para Desarrolladores directamente:
+
+Opción Directa (Meta Cloud API): Es gratis. Solo pagas los consumos mensuales a Meta si pasas del límite gratuito. Requiere configurar una cuenta comercial (Business Manager).
+Proveedores como Twilio o 360dialog: Cobran una tarifa plana (desde $15 USD al mes) o un pequeño recargo de $0.005 por mensaje a cambio de darte una integración mucho más fácil.
+En resumen: Para una ferretería con flujo normal, la API oficial te costaría entre $0 y $15 USD mensuales. Es extremadamente económica y te quita el dolor de cabeza de que bloqueen tu número.
+
+Integración de Pasarelas de Pago y Datáfonos (Opción 5)
+Esta opción es excelente porque automatiza la validación del dinero. No es extremadamente complicada y no necesitas una empresa consolidada para empezar.
+
+1. ¿Necesitas tener empresa consolidada?
+No al principio. Pasarelas colombianas/latinoamericanas como Bold, Wompi (Bancolombia), Mercado Pago o PayU te permiten registrarte como Persona Natural (RUT).
+Solo te pedirán tu documento de identidad, tu RUT actualizado y una certificación de cuenta bancaria a tu nombre para depositarte el dinero.
+A futuro: Si el volumen de ventas sube mucho (por ejemplo, más de $5,000 USD mensuales), es recomendable pasar a una SAS (empresa consolidada) por temas de impuestos (retenciones) y para obtener menores tasas de comisión.
+2. ¿Es muy complicada la integración técnica?
+Hay dos formas de hacerlo:
+
+A. Pasarela Online (QR, PSE o Tarjeta en la Web):
+
+Es fácil. Integras el API de la pasarela mediante Webhooks.
+Flujo: El cliente escanea el QR de pago, la pasarela procesa el dinero, y en 2 segundos envía un "aviso" (webhook) a tu archivo procesar_venta.php. Tu sistema registra la venta automáticamente como exitosa sin que el cajero tenga que verificar nada manualmente.
+B. Datáfono Físico Integrado (Smart POS):
+
+Es moderado. Compañías como Bold o Mercado Pago ofrecen datáfonos inteligentes que permiten la integración "App-to-App" o a través de sus APIs en la nube.
+Flujo: En tu index.php (POS) presionas "Pagar con Tarjeta". El sistema envía una señal a la API de Bold. El datáfono físico de la ferretería se enciende solo mostrando el valor exacto a cobrar. El cliente pasa la tarjeta, y al aprobarse, el datáfono le avisa a tu POS para que imprima el recibo y cierre la venta.
+Recomendación para tu SaaS (Software como Servicio)
+Como tu idea es vender este sistema a diferentes ferreterías, la mejor estrategia es:
+
+Diseñar el sistema para que cada cliente tuyo (cada ferretería) ponga sus propias llaves de API (API Keys) de Bold o Mercado Pago en su módulo de configuración.
+Así, cada ferretero cobra directamente a su cuenta bancaria y tú no tienes que recaudar dinero de terceros ni lidiar con enredos contables de tus clientes.
+
+
+-----------------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------------
+
+para encriptar los archivos de funciones-> 
+
+https://www.php-obfuscator.com
+
+
+
+-----------------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------------
+-----------------------------------------------------------------------------------------
+
+
+
+
+
