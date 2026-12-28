@@ -2483,5 +2483,12 @@
         "precio": "1000.00",
         "categoria": "general",
         "creado_en": "2026-12-28 15:23:20"
+    },
+    {
+        "id": 357,
+        "nombre": "prueba1",
+        "precio": "99999.00",
+        "categoria": "general",
+        "creado_en": "2026-12-28 15:38:49"
     }
 ]
