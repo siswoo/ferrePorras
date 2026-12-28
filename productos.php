@@ -15,11 +15,12 @@
 
     <?php include 'includes/navbar.php'; ?>
 
-    <main class="max-w-6xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
+    <main class="max-w-7xl mx-auto p-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
         
-        <!-- FORMULARIO -->
-        <div class="lg:col-span-4">
-            <div class="bg-white p-6 rounded-3xl shadow-sm sticky top-6 border border-slate-200">
+        <!-- COLUMNA IZQUIERDA (FORMULARIO Y SYNC) -->
+        <div class="lg:col-span-4 space-y-6">
+            <!-- FORMULARIO -->
+            <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200">
                 <h2 class="text-xl font-black mb-6 text-slate-700">Nuevo Producto</h2>
                 <form id="formNuevoProducto" class="space-y-4">
                     <div>
@@ -27,7 +28,7 @@
                         <input type="text" id="nombre" required class="w-full bg-slate-50 border-2 p-3 rounded-xl focus:border-blue-500 outline-none text-slate-800">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Tags / Categorías (Sepáralas por comas)</label>
+                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Tags / Categorías</label>
                         <input type="text" id="categoria" placeholder="Ej: pvc, tubería, agua" required class="w-full bg-slate-50 border-2 p-3 rounded-xl focus:border-blue-500 outline-none text-slate-800 font-medium" value="General">
                         <p class="text-[10px] text-slate-400 mt-1">Escribe varias palabras clave separadas por comas.</p>
                     </div>
@@ -37,6 +38,22 @@
                     </div>
                     <button type="submit" class="w-full bg-blue-600 text-white font-black py-4 rounded-xl hover:bg-blue-700 transition-all shadow-md">GUARDAR PRODUCTO</button>
                 </form>
+            </div>
+
+            <!-- SINCRONIZADOR DE DATOS -->
+            <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200 space-y-4">
+                <div>
+                    <h3 class="font-black text-sm text-slate-700 uppercase tracking-wider"><i class="fa-solid fa-arrows-rotate text-blue-500 mr-2"></i> Sync Git / Catálogo</h3>
+                    <p class="text-[10px] text-slate-400 mt-1 font-medium">Exporta o importa el catálogo como JSON para actualizar entre PC de desarrollo y producción sin pisar ni romper IDs.</p>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="exportarCatalogoJSON()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl text-xs transition-all shadow-sm">
+                        <i class="fa-solid fa-file-export mr-1"></i> Exportar Sync
+                    </button>
+                    <button onclick="importarCatalogoJSON()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs transition-all shadow-sm">
+                        <i class="fa-solid fa-file-import mr-1"></i> Importar Sync
+                    </button>
+                </div>
             </div>
         </div>
 
@@ -169,21 +186,16 @@
             cont.appendChild(btnNext);
         }
 
-        // --- FUNCIÓN PARA LIMPIAR TEXTO ---
         function normalizarTexto(txt) {
-            return txt.toLowerCase()               // Todo a minúsculas
-                      .trim()                      // Quita espacios extremos
-                      .replace(/\s+/g, ' ');       // Convierte espacios múltiples en uno solo
+            return txt.toLowerCase().trim().replace(/\s+/g, ' ');
         }
 
         document.getElementById('formNuevoProducto').onsubmit = async (e) => {
             e.preventDefault();
-            
             const nombreInput = document.getElementById('nombre');
             const categoriaInput = document.getElementById('categoria');
             const precioInput = document.getElementById('precio');
 
-            // Normalización (Minúsculas, Trim y Espacios dobles)
             const nombreLimpio = nombreInput.value.toLowerCase().trim().replace(/\s+/g, ' ');
             const categoriaLimpia = categoriaInput.value.toLowerCase().trim().replace(/\s+/g, ' ');
             const precioValue = precioInput.value;
@@ -199,33 +211,17 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ 
                         nombre: nombreLimpio, 
-                        categoria: categoriaLimpia,
+                        categoria: categoriaLaimpia,
                         precio: precioValue 
                     })
                 });
 
-                // --- LÓGICA DE VELOCIDAD SOLICITADA ---
-                
-                // 1. Limpiamos solo Nombre y Precio
                 nombreInput.value = '';
                 precioInput.value = '';
-
-                // 2. Mantenemos la categoría (no la borramos)
-                // categoriaInput.value se queda tal cual estaba para el siguiente producto.
-
-                // 3. Devolvemos el foco al nombre para seguir escribiendo de inmediato
                 nombreInput.focus();
 
-                Swal.fire({ 
-                    toast: true, 
-                    position: 'top-end', 
-                    icon: 'success', 
-                    title: 'Producto guardado', 
-                    showConfirmButton: false, 
-                    timer: 1000 
-                });
-
-                cargar(); // Refrescar la tabla
+                Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Producto guardado', showConfirmButton: false, timer: 1000 });
+                cargar();
             } catch (err) {
                 console.error(err);
             }
@@ -269,6 +265,68 @@
             document.getElementById('modalEditar').classList.add('hidden');
             Swal.fire({ icon: 'success', title: 'Actualizado', timer: 1500 });
             cargar();
+        }
+
+        // --- FUNCIONES DE SINCRONIZACIÓN CATÁLOGO ---
+        async function exportarCatalogoJSON() {
+            Swal.fire({ title: 'Exportando catálogo...', didOpen: () => Swal.showLoading() });
+            try {
+                const res = await fetch('api/gestionar_productos.php?accion=exportar_json');
+                const data = await res.json();
+                if (data.status === 'ok') {
+                    Swal.fire('¡Exportado con éxito!', `Total de productos empaquetados: ${data.total}. Ya puedes subir los cambios con Git.`, 'success');
+                } else {
+                    Swal.fire('Error', data.msg, 'error');
+                }
+            } catch(e) {
+                Swal.fire('Error', 'Falla de comunicación con el servidor', 'error');
+            }
+        }
+
+        async function importarCatalogoJSON() {
+            Swal.fire({ title: 'Sincronizando...', text: 'Analizando catálogo y resolviendo choques de IDs...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+            try {
+                const res = await fetch('api/gestionar_productos.php?accion=importar_json');
+                const data = await res.json();
+                
+                if (data.status === 'ok') {
+                    const ignorados = data.ignorados || [];
+                    const clash = data.clash_resueltos || [];
+                    const nuevos = data.nuevos_importados || [];
+                    
+                    let htmlReporte = `<div class="text-left space-y-3 text-xs max-h-96 overflow-y-auto">`;
+                    
+                    htmlReporte += `<div class="p-2 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl font-bold">✅ Nuevos Productos Importados: ${nuevos.length}</div>`;
+                    if (nuevos.length > 0) {
+                        htmlReporte += `<ul class="list-disc pl-4 text-slate-600 space-y-0.5">` + nuevos.slice(0, 5).map(n => `<li>[ID #${n.id}] ${n.nombre}</li>`).join('') + (nuevos.length > 5 ? '<li>... y más</li>' : '') + `</ul>`;
+                    }
+                    
+                    htmlReporte += `<div class="p-2 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl font-bold">⚠️ Colisiones de ID Resueltas: ${clash.length}</div>`;
+                    if (clash.length > 0) {
+                        htmlReporte += `<ul class="list-disc pl-4 text-slate-600 space-y-1">` + clash.map(c => `<li><b>${c.nombre}</b>: ID original #${c.id_anterior} reasignado al nuevo ID #${c.id_nuevo}.</li>`).join('') + `</ul>`;
+                    }
+                    
+                    htmlReporte += `<div class="p-2 bg-slate-100 border border-slate-300 text-slate-700 rounded-xl font-bold">ℹ️ Ignorados por duplicación: ${ignorados.length}</div>`;
+                    if (ignorados.length > 0) {
+                        htmlReporte += `<ul class="list-disc pl-4 text-slate-500 space-y-0.5">` + ignorados.slice(0, 5).map(i => `<li>${i.nombre}</li>`).join('') + (ignorados.length > 5 ? '<li>... y más</li>' : '') + `</ul>`;
+                    }
+                    
+                    htmlReporte += `</div>`;
+                    
+                    Swal.fire({
+                        title: 'Sincronización Completada',
+                        html: htmlReporte,
+                        icon: 'success',
+                        confirmButtonText: 'Entendido y Refrescar'
+                    }).then(() => {
+                        cargar();
+                    });
+                } else {
+                    Swal.fire('Error', data.msg, 'error');
+                }
+            } catch(e) {
+                Swal.fire('Error', 'No se pudo conectar al servidor para sincronizar.', 'error');
+            }
         }
 
         window.onload = cargar;

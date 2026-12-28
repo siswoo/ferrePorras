@@ -15,7 +15,6 @@ try {
     } 
     elseif ($accion == 'buscar') {
         $q = trim($_GET['q'] ?? '');
-        // Búsqueda flexible por nombre o por cualquiera de los tags individuales
         $stmt = $pdo->prepare("SELECT * FROM productos WHERE nombre LIKE ? OR categoria LIKE ? LIMIT 6");
         $stmt->execute(["%$q%", "%$q%"]);
         echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
@@ -60,6 +59,122 @@ try {
         $stmt->execute([$id]);
         echo json_encode(['status' => 'ok']);
         exit;
+    }
+
+    // --- NUEVAS ACCIONES DE SINCRONIZACIÓN INTELIGENTE ---
+    
+    elseif ($accion == 'exportar_json') {
+        $stmt = $pdo->query("SELECT * FROM productos");
+        $productos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        
+        $ruta = __DIR__ . '/productos_sinc.json';
+        if (file_put_contents($ruta, json_encode($productos, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)) === false) {
+            echo json_encode(['status' => 'error', 'msg' => 'No se pudo escribir el archivo JSON en el servidor.']);
+            exit;
+        }
+        echo json_encode(['status' => 'ok', 'msg' => 'Sincronización exportada', 'total' => count($productos)]);
+        exit;
+    }
+
+    elseif ($accion == 'importar_json') {
+        $ruta = __DIR__ . '/productos_sinc.json';
+        if (!file_exists($ruta)) {
+            echo json_encode(['status' => 'error', 'msg' => 'No se encontró el archivo "productos_sinc.json" en tu carpeta "api/". Realiza primero el pull.']);
+            exit;
+        }
+
+        $contenido = file_get_contents($ruta);
+        $productos_json = json_decode($contenido, true);
+        if (!is_array($productos_json)) {
+            echo json_encode(['status' => 'error', 'msg' => 'El archivo JSON de sincronización está dañado o vacío.']);
+            exit;
+        }
+
+        // Cargamos todos los productos locales en memoria para máxima velocidad de contraste
+        $stmt = $pdo->query("SELECT * FROM productos");
+        $productos_db = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $db_by_id = [];
+        $db_by_name = [];
+
+        foreach ($productos_db as $p) {
+            $db_by_id[(int)$p['id']] = $p;
+            $nombre_norm = trim(preg_replace('/\s+/', ' ', mb_strtolower($p['nombre'], 'UTF-8')));
+            $db_by_name[$nombre_norm] = $p;
+        }
+
+        $ignorados = [];
+        $clash_resueltos = [];
+        $nuevos_importados = [];
+
+        $pdo->beginTransaction();
+
+        try {
+            $stmtInsertConId = $pdo->prepare("INSERT INTO productos (id, nombre, precio, categoria) VALUES (?, ?, ?, ?)");
+            $stmtInsertSinId = $pdo->prepare("INSERT INTO productos (nombre, precio, categoria) VALUES (?, ?, ?)");
+
+            foreach ($productos_json as $p_json) {
+                $id_json = (int)$p_json['id'];
+                $nombre_json = trim($p_json['nombre']);
+                $precio_json = (float)$p_json['precio'];
+                $categoria_json = trim($p_json['categoria'] ?? 'General');
+
+                $nombre_json_norm = trim(preg_replace('/\s+/', ' ', mb_strtolower($nombre_json, 'UTF-8')));
+
+                // REGLA 1: Ignorar si ya existe un producto con el mismo nombre
+                if (isset($db_by_name[$nombre_json_norm])) {
+                    $ignorados[] = [
+                        'nombre' => $nombre_json,
+                        'razon' => 'Ya existe un producto con el mismo nombre'
+                    ];
+                    continue;
+                }
+
+                // REGLA 2: Si el ID ya existe pero el nombre es distinto (colisión de IDs creados asíncronamente)
+                if (isset($db_by_id[$id_json])) {
+                    $stmtInsertSinId->execute([$nombre_json, $precio_json, $categoria_json]);
+                    $nuevo_id = $pdo->lastInsertId();
+                    
+                    $clash_resueltos[] = [
+                        'nombre' => $nombre_json,
+                        'id_anterior' => $id_json,
+                        'id_nuevo' => $nuevo_id,
+                        'razon' => 'ID #' . $id_json . ' ocupado por: "' . $db_by_id[$id_json]['nombre'] . '".'
+                    ];
+                } else {
+                    // REGLA 3: ID libre y Nombre nuevo. Importamos directamente conservando el ID original
+                    $stmtInsertConId->execute([$id_json, $nombre_json, $precio_json, $categoria_json]);
+                    $nuevos_importados[] = [
+                        'id' => $id_json,
+                        'nombre' => $nombre_json
+                    ];
+
+                    // Actualizamos mapas locales para evitar colisionar dentro de la misma tanda
+                    $db_by_id[$id_json] = [
+                        'id' => $id_json,
+                        'nombre' => $nombre_json,
+                        'precio' => $precio_json,
+                        'categoria' => $categoria_json
+                    ];
+                    $db_by_name[$nombre_json_norm] = $db_by_id[$id_json];
+                }
+            }
+
+            $pdo->commit();
+
+            echo json_encode([
+                'status' => 'ok',
+                'ignorados' => $ignorados,
+                'clash_resueltos' => $clash_resueltos,
+                'nuevos_importados' => $nuevos_importados
+            ]);
+            exit;
+
+        } catch (Exception $e) {
+            $pdo->rollBack();
+            echo json_encode(['status' => 'error', 'msg' => 'Error de consistencia SQL: ' . $e->getMessage()]);
+            exit;
+        }
     }
 } catch (Exception $e) {
     echo json_encode(['status' => 'error', 'msg' => $e->getMessage()]);
