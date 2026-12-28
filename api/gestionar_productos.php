@@ -81,7 +81,7 @@ try {
         $dirProyecto = realpath(__DIR__ . '/..');
         
         // Comandos Git combinados: Agregar el json, hacer commit automático y empujar a GitHub
-        $comando = "cd /d \"$dirProyecto\" && git add api/productos_sinc.json && git commit -m \"Sync automático de productos desde POS\" && git push";
+        $comando = "cd /d \"$dirProyecto\" && git add api/productos_sinc.json && git commit -m \"Sync automático de productos desde POS\" && git push origin main";
         
         // Ejecutamos el comando y capturamos salida y errores
         $output = [];
@@ -101,7 +101,7 @@ try {
         $dirProyecto = realpath(__DIR__ . '/..');
         
         // Comando Git para traer los últimos cambios del repositorio
-        $comando = "cd /d \"$dirProyecto\" && git pull";
+        $comando = "cd /d \"$dirProyecto\" && git pull origin main";
         
         $output = [];
         $return_var = 0;

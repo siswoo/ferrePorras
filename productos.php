@@ -219,7 +219,7 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ 
                         nombre: nombreLimpio, 
-                        categoria: categoriaLaimpia,
+                        categoria: categoriaLimpia,
                         precio: precioValue 
                     })
                 });
