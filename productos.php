@@ -43,15 +43,23 @@
             <!-- SINCRONIZADOR DE DATOS -->
             <div class="bg-white p-6 rounded-3xl shadow-sm border border-slate-200 space-y-4">
                 <div>
-                    <h3 class="font-black text-sm text-slate-700 uppercase tracking-wider"><i class="fa-solid fa-arrows-rotate text-blue-500 mr-2"></i> Sync Git / Catálogo</h3>
-                    <p class="text-[10px] text-slate-400 mt-1 font-medium">Exporta o importa el catálogo como JSON para actualizar entre PC de desarrollo y producción sin pisar ni romper IDs.</p>
+                    <h3 class="font-black text-sm text-slate-700 uppercase tracking-wider"><i class="fa-solid fa-arrows-rotate text-blue-500 mr-2"></i> Sync Git & Catálogo</h3>
+                    <p class="text-[10px] text-slate-400 mt-1 font-medium">Exporta, importa y sincroniza con GitHub con un solo clic.</p>
                 </div>
                 <div class="grid grid-cols-2 gap-2">
-                    <button onclick="exportarCatalogoJSON()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold py-3 rounded-xl text-xs transition-all shadow-sm">
-                        <i class="fa-solid fa-file-export mr-1"></i> Exportar Sync
+                    <button onclick="exportarCatalogoJSON()" class="bg-slate-900 hover:bg-slate-800 text-white font-bold py-2.5 rounded-xl text-xs transition-all shadow-sm">
+                        <i class="fa-solid fa-file-export mr-1"></i> Exportar JSON
                     </button>
-                    <button onclick="importarCatalogoJSON()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs transition-all shadow-sm">
-                        <i class="fa-solid fa-file-import mr-1"></i> Importar Sync
+                    <button onclick="importarCatalogoJSON()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs transition-all shadow-sm">
+                        <i class="fa-solid fa-file-import mr-1"></i> Importar JSON
+                    </button>
+                </div>
+                <div class="grid grid-cols-2 gap-2 pt-2 border-t">
+                    <button onclick="ejecutarGitPush()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-xs transition-all shadow-sm flex items-center justify-center gap-1">
+                        <i class="fa-brands fa-github"></i> Git Push
+                    </button>
+                    <button onclick="ejecutarGitPull()" class="bg-purple-600 hover:bg-purple-700 text-white font-bold py-2.5 rounded-xl text-xs transition-all shadow-sm flex items-center justify-center gap-1">
+                        <i class="fa-solid fa-code-commit"></i> Git Pull
                     </button>
                 </div>
             </div>
@@ -326,6 +334,87 @@
                 }
             } catch(e) {
                 Swal.fire('Error', 'No se pudo conectar al servidor para sincronizar.', 'error');
+            }
+        }
+
+                // --- FUNCIONES DE GIT AUTOMATIZADAS ---
+
+        async function ejecutarGitPush() {
+            const confirm = await Swal.fire({
+                title: '¿Hacer Git Push?',
+                text: "Esto exportará el JSON actual, hará commit de los cambios y los enviará a GitHub automáticamente.",
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Sí, hacer Push',
+                cancelButtonText: 'Cancelar'
+            });
+
+            if (confirm.isConfirmed) {
+                // Paso 1: Exportar primero el JSON fresco
+                Swal.fire({ title: 'Exportando y subiendo a Git...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+                
+                try {
+                    const resExp = await fetch('api/gestionar_productos.php?accion=exportar_json');
+                    const dataExp = await resExp.json();
+                    
+                    if (dataExp.status !== 'ok') {
+                        Swal.fire('Error', 'No se pudo exportar el JSON previo al Push: ' + dataExp.msg, 'error');
+                        return;
+                    }
+
+                    // Paso 2: Ejecutar Git Push
+                    const res = await fetch('api/gestionar_productos.php?accion=git_push');
+                    const data = await res.json();
+
+                    if (data.status === 'ok') {
+                        Swal.fire('¡Git Push Exitoso!', 'Los cambios se subieron correctamente a GitHub.', 'success');
+                    } else {
+                        Swal.fire('Aviso / Error Git', data.msg, 'warning');
+                    }
+                } catch (e) {
+                    Swal.fire('Error', 'Falla de comunicación con el servidor', 'error');
+                }
+            }
+        }
+
+        async function ejecutarGitPull() {
+            const confirm = await Swal.fire({
+                title: '¿Hacer Git Pull?',
+                text: "Esto descargará los últimos cambios de GitHub en la PC.",
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Sí, hacer Pull',
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#9333ea'
+            });
+
+            if (confirm.isConfirmed) {
+                Swal.fire({ title: 'Descargando actualizaciones (Git Pull)...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+                try {
+                    const res = await fetch('api/gestionar_productos.php?accion=git_pull');
+                    const data = await res.json();
+
+                    if (data.status === 'ok') {
+                        // Una vez hecho el pull con éxito, lanzamos automáticamente la importación inteligente
+                        Swal.fire({
+                            title: '¡Pull Exitoso!',
+                            text: 'Actualización descargada. Procesando base de datos con el nuevo JSON...',
+                            timer: 1500,
+                            showConfirmButton: false
+                        });
+                        
+                        // Llamamos a la función de importar que ya creamos para aplicar los productos sin choques de ID
+                        setTimeout(() => {
+                            importarCatalogoJSON();
+                        }, 1600);
+
+                    } else {
+                        Swal.fire('Error de Git', data.msg, 'error');
+                    }
+                } catch (e) {
+                    Swal.fire('Error', 'Falla de comunicación con el servidor', 'error');
+                }
             }
         }
 

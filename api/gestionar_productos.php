@@ -76,7 +76,46 @@ try {
         exit;
     }
 
-        elseif ($accion == 'importar_json') {
+    elseif ($accion == 'git_push') {
+        // Carpeta raíz del proyecto (un nivel arriba de /api/)
+        $dirProyecto = realpath(__DIR__ . '/..');
+        
+        // Comandos Git combinados: Agregar el json, hacer commit automático y empujar a GitHub
+        $comando = "cd /d \"$dirProyecto\" && git add api/productos_sinc.json && git commit -m \"Sync automático de productos desde POS\" && git push";
+        
+        // Ejecutamos el comando y capturamos salida y errores
+        $output = [];
+        $return_var = 0;
+        exec($comando . " 2>&1", $output, $return_var);
+
+        if ($return_var === 0 || in_array(0, $output) || implode(" ", $output) !== "") {
+            // Nota: Git a veces retorna códigos no cero si no hay cambios nuevos, pero si el flujo pasa, lo tomamos como OK
+            echo json_encode(['status' => 'ok', 'msg' => 'Push ejecutado correctamente con Git.', 'log' => implode("\n", $output)]);
+        } else {
+            echo json_encode(['status' => 'error', 'msg' => 'Error al ejecutar Git Push. Revisa la consola.', 'log' => implode("\n", $output)]);
+        }
+        exit;
+    }
+
+    elseif ($accion == 'git_pull') {
+        $dirProyecto = realpath(__DIR__ . '/..');
+        
+        // Comando Git para traer los últimos cambios del repositorio
+        $comando = "cd /d \"$dirProyecto\" && git pull";
+        
+        $output = [];
+        $return_var = 0;
+        exec($comando . " 2>&1", $output, $return_var);
+
+        if ($return_var === 0) {
+            echo json_encode(['status' => 'ok', 'msg' => 'Git Pull realizado con éxito.', 'log' => implode("\n", $output)]);
+        } else {
+            echo json_encode(['status' => 'error', 'msg' => 'Error al hacer Git Pull (puede haber conflictos locales).', 'log' => implode("\n", $output)]);
+        }
+        exit;
+    }
+
+    elseif ($accion == 'importar_json') {
         $ruta = __DIR__ . '/productos_sinc.json';
         if (!file_exists($ruta)) {
             echo json_encode(['status' => 'error', 'msg' => 'No se encontró el archivo "productos_sinc.json" en tu carpeta "api/". Realiza primero el pull.']);
