@@ -76,7 +76,7 @@ try {
         exit;
     }
 
-    elseif ($accion == 'importar_json') {
+        elseif ($accion == 'importar_json') {
         $ruta = __DIR__ . '/productos_sinc.json';
         if (!file_exists($ruta)) {
             echo json_encode(['status' => 'error', 'msg' => 'No se encontró el archivo "productos_sinc.json" en tu carpeta "api/". Realiza primero el pull.']);
@@ -90,7 +90,7 @@ try {
             exit;
         }
 
-        // Cargamos todos los productos locales en memoria para máxima velocidad de contraste
+        // Cargamos todos los productos locales actuales
         $stmt = $pdo->query("SELECT * FROM productos");
         $productos_db = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
@@ -110,7 +110,14 @@ try {
         $pdo->beginTransaction();
 
         try {
-            $stmtInsertConId = $pdo->prepare("INSERT INTO productos (id, nombre, precio, categoria) VALUES (?, ?, ?, ?)");
+            // Usamos ON DUPLICATE KEY UPDATE para prevenir bloqueos de clave primaria
+            $stmtInsertSync = $pdo->prepare("INSERT INTO productos (id, nombre, precio, categoria) 
+                                           VALUES (?, ?, ?, ?) 
+                                           ON DUPLICATE KEY UPDATE 
+                                           nombre = VALUES(nombre), 
+                                           precio = VALUES(precio), 
+                                           categoria = VALUES(categoria)");
+
             $stmtInsertSinId = $pdo->prepare("INSERT INTO productos (nombre, precio, categoria) VALUES (?, ?, ?)");
 
             foreach ($productos_json as $p_json) {
@@ -121,7 +128,7 @@ try {
 
                 $nombre_json_norm = trim(preg_replace('/\s+/', ' ', mb_strtolower($nombre_json, 'UTF-8')));
 
-                // REGLA 1: Ignorar si ya existe un producto con el mismo nombre
+                // REGLA 1: Si el nombre exacto ya existe en la base de datos local
                 if (isset($db_by_name[$nombre_json_norm])) {
                     $ignorados[] = [
                         'nombre' => $nombre_json,
@@ -130,8 +137,9 @@ try {
                     continue;
                 }
 
-                // REGLA 2: Si el ID ya existe pero el nombre es distinto (colisión de IDs creados asíncronamente)
-                if (isset($db_by_id[$id_json])) {
+                // REGLA 2: Si el ID ya existe en la BD pero el nombre es DIFERENTE (Colisión asíncrona)
+                if (isset($db_by_id[$id_json]) && trim(mb_strtolower($db_by_id[$id_json]['nombre'], 'UTF-8')) !== $nombre_json_norm) {
+                    // Forzamos inserción SIN ID para que MySQL le asigne el siguiente ID automático disponible libre de culpas
                     $stmtInsertSinId->execute([$nombre_json, $precio_json, $categoria_json]);
                     $nuevo_id = $pdo->lastInsertId();
                     
@@ -142,14 +150,17 @@ try {
                         'razon' => 'ID #' . $id_json . ' ocupado por: "' . $db_by_id[$id_json]['nombre'] . '".'
                     ];
                 } else {
-                    // REGLA 3: ID libre y Nombre nuevo. Importamos directamente conservando el ID original
-                    $stmtInsertConId->execute([$id_json, $nombre_json, $precio_json, $categoria_json]);
-                    $nuevos_importados[] = [
-                        'id' => $id_json,
-                        'nombre' => $nombre_json
-                    ];
+                    // REGLA 3: Inserción limpia respetando el ID original o actualizándolo si es idéntico
+                    $stmtInsertSync->execute([$id_json, $nombre_json, $precio_json, $categoria_json]);
+                    
+                    if (!isset($db_by_id[$id_json])) {
+                        $nuevos_importados[] = [
+                            'id' => $id_json,
+                            'nombre' => $nombre_json
+                        ];
+                    }
 
-                    // Actualizamos mapas locales para evitar colisionar dentro de la misma tanda
+                    // Actualizamos memoria temporal
                     $db_by_id[$id_json] = [
                         'id' => $id_json,
                         'nombre' => $nombre_json,
