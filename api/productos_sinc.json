@@ -1633,7 +1633,7 @@
     {
         "id": 235,
         "nombre": "cinta aislante pequeño",
-        "precio": "2500.00",
+        "precio": "3000.00",
         "categoria": "general, electricidad",
         "creado_en": "2026-12-27 11:51:54"
     },
@@ -2395,79 +2395,93 @@
     },
     {
         "id": 344,
-        "nombre": "rollo de cinta aislante grande",
-        "precio": "5000.00",
+        "nombre": "rollo de cinta grande",
+        "precio": "6000.00",
         "categoria": "general",
         "creado_en": "2026-12-27 14:44:42"
     },
     {
         "id": 345,
-        "nombre": "galon pintura esmalte",
-        "precio": "70000.00",
+        "nombre": "mt de mixto",
+        "precio": "180000.00",
         "categoria": "general",
-        "creado_en": "2026-12-28 12:12:25"
+        "creado_en": "2026-12-28 14:24:24"
     },
     {
         "id": 346,
-        "nombre": "galon gold tonner",
-        "precio": "60000.00",
+        "nombre": "clavija industrial hembra codelca",
+        "precio": "5000.00",
         "categoria": "general",
-        "creado_en": "2026-12-28 12:17:15"
+        "creado_en": "2026-12-28 14:25:21"
     },
     {
         "id": 347,
-        "nombre": "1\/4 gold tonner",
-        "precio": "20000.00",
+        "nombre": "kg carburo",
+        "precio": "16000.00",
         "categoria": "general",
-        "creado_en": "2026-12-28 12:22:26"
+        "creado_en": "2026-12-28 15:05:33"
     },
     {
         "id": 348,
         "nombre": "galon anticorrosivo",
         "precio": "60000.00",
         "categoria": "general",
-        "creado_en": "2026-12-28 12:23:02"
+        "creado_en": "2026-12-28 15:09:32"
     },
     {
         "id": 349,
         "nombre": "1\/4 anticorrosivo",
         "precio": "20000.00",
         "categoria": "general",
-        "creado_en": "2026-12-28 12:23:32"
+        "creado_en": "2026-12-28 15:09:32"
     },
     {
         "id": 350,
         "nombre": "galon 3 en 1 corama",
         "precio": "95000.00",
         "categoria": "general",
-        "creado_en": "2026-12-28 12:24:21"
+        "creado_en": "2026-12-28 15:09:32"
     },
     {
         "id": 351,
         "nombre": "galon estuco plastico exterior",
         "precio": "25000.00",
         "categoria": "general",
-        "creado_en": "2026-12-28 12:53:54"
+        "creado_en": "2026-12-28 15:09:32"
     },
     {
         "id": 352,
         "nombre": "brocha 3 \"",
         "precio": "7000.00",
         "categoria": "general",
-        "creado_en": "2026-12-28 12:56:21"
+        "creado_en": "2026-12-28 15:09:32"
     },
     {
         "id": 353,
         "nombre": "brocha 2\"",
         "precio": "3000.00",
         "categoria": "general",
-        "creado_en": "2026-12-28 12:56:33"
+        "creado_en": "2026-12-28 15:09:32"
     },
     {
         "id": 354,
         "nombre": "caneca pintura tipo 1 blanco",
         "precio": "200000.00",
         "categoria": "general",
-        "creado_en": "2026-12-28 12:59:58"
+        "creado_en": "2026-12-28 15:09:32"
+    },
+    {
+        "id": 355,
+        "nombre": "1\/4 gold tonner",
+        "precio": "20000.00",
+        "categoria": "general",
+        "creado_en": "2026-12-28 15:09:32"
+    },
+    {
+        "id": 356,
+        "nombre": "kg arena amarilla bogue",
+        "precio": "1000.00",
+        "categoria": "general",
+        "creado_en": "2026-12-28 15:23:20"
     }
 ]
