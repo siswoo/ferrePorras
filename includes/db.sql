@@ -210,3 +210,6 @@ CREATE TABLE IF NOT EXISTS cotizacion_detalles (
     precio_unitario DECIMAL(12,2) NOT NULL DEFAULT 0.00,
     FOREIGN KEY (cotizacion_id) REFERENCES cotizaciones(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE productos ADD COLUMN eliminado TINYINT(1) NOT NULL DEFAULT 0 AFTER categoria;
+

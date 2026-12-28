@@ -9,13 +9,14 @@ $accion = $_GET['accion'] ?? '';
 
 try {
     if ($accion == 'leer') {
-        $stmt = $pdo->query("SELECT * FROM productos ORDER BY id DESC");
+        // Solo leemos los productos que NO hayan sido eliminados lógicamente
+        $stmt = $pdo->query("SELECT * FROM productos WHERE eliminado = 0 ORDER BY id DESC");
         echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
         exit;
     } 
     elseif ($accion == 'buscar') {
         $q = trim($_GET['q'] ?? '');
-        $stmt = $pdo->prepare("SELECT * FROM productos WHERE nombre LIKE ? OR categoria LIKE ? LIMIT 6");
+        $stmt = $pdo->prepare("SELECT * FROM productos WHERE (nombre LIKE ? OR categoria LIKE ?) AND eliminado = 0 LIMIT 6");
         $stmt->execute(["%$q%", "%$q%"]);
         echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
         exit;
@@ -55,7 +56,8 @@ try {
     }
     elseif ($accion == 'eliminar') {
         $id = (int)($input['id'] ?? 0);
-        $stmt = $pdo->prepare("DELETE FROM productos WHERE id = ?");
+        // Borrado lógico: Marcamos como eliminado en lugar de hacer DELETE físico
+        $stmt = $pdo->prepare("UPDATE productos SET eliminado = 1 WHERE id = ?");
         $stmt->execute([$id]);
         echo json_encode(['status' => 'ok']);
         exit;
@@ -118,21 +120,18 @@ try {
     elseif ($accion == 'importar_json') {
         $ruta = __DIR__ . '/productos_sinc.json';
         if (!file_exists($ruta)) {
-            echo json_encode(['status' => 'error', 'msg' => 'No se encontró el archivo "productos_sinc.json" en tu carpeta "api/". Realiza primero el pull.']);
+            echo json_encode(['status' => 'error', 'msg' => 'No se encontró el archivo JSON.']);
             exit;
         }
 
-        $contenido = file_get_contents($ruta);
-        $productos_json = json_decode($contenido, true);
+        $productos_json = json_decode(file_get_contents($ruta), true);
         if (!is_array($productos_json)) {
-            echo json_encode(['status' => 'error', 'msg' => 'El archivo JSON de sincronización está dañado o vacío.']);
+            echo json_encode(['status' => 'error', 'msg' => 'JSON dañado.']);
             exit;
         }
 
-        // Cargamos todos los productos locales actuales
         $stmt = $pdo->query("SELECT * FROM productos");
         $productos_db = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
         $db_by_id = [];
         $db_by_name = [];
 
@@ -145,68 +144,52 @@ try {
         $ignorados = [];
         $clash_resueltos = [];
         $nuevos_importados = [];
+        $eliminados_sincronizados = 0;
 
         $pdo->beginTransaction();
 
         try {
-            // Usamos ON DUPLICATE KEY UPDATE para prevenir bloqueos de clave primaria
-            $stmtInsertSync = $pdo->prepare("INSERT INTO productos (id, nombre, precio, categoria) 
-                                           VALUES (?, ?, ?, ?) 
+            $stmtInsertSync = $pdo->prepare("INSERT INTO productos (id, nombre, precio, categoria, eliminado) 
+                                           VALUES (?, ?, ?, ?, ?) 
                                            ON DUPLICATE KEY UPDATE 
                                            nombre = VALUES(nombre), 
                                            precio = VALUES(precio), 
-                                           categoria = VALUES(categoria)");
+                                           categoria = VALUES(categoria),
+                                           eliminado = VALUES(eliminado)");
 
-            $stmtInsertSinId = $pdo->prepare("INSERT INTO productos (nombre, precio, categoria) VALUES (?, ?, ?)");
+            $stmtInsertSinId = $pdo->prepare("INSERT INTO productos (nombre, precio, categoria, eliminado) VALUES (?, ?, ?, ?)");
 
             foreach ($productos_json as $p_json) {
                 $id_json = (int)$p_json['id'];
                 $nombre_json = trim($p_json['nombre']);
                 $precio_json = (float)$p_json['precio'];
                 $categoria_json = trim($p_json['categoria'] ?? 'General');
+                $eliminado_json = (int)($p_json['eliminado'] ?? 0);
 
                 $nombre_json_norm = trim(preg_replace('/\s+/', ' ', mb_strtolower($nombre_json, 'UTF-8')));
 
-                // REGLA 1: Si el nombre exacto ya existe en la base de datos local
-                if (isset($db_by_name[$nombre_json_norm])) {
-                    $ignorados[] = [
-                        'nombre' => $nombre_json,
-                        'razon' => 'Ya existe un producto con el mismo nombre'
-                    ];
+                // Si el JSON trae marcado este producto como eliminado, actualizamos la base local para ocultarlo
+                if ($eliminado_json === 1) {
+                    if (isset($db_by_id[$id_json])) {
+                        $pdo->prepare("UPDATE productos SET eliminado = 1 WHERE id = ?")->execute([$id_json]);
+                        $eliminados_sincronizados++;
+                    }
                     continue;
                 }
 
-                // REGLA 2: Si el ID ya existe en la BD pero el nombre es DIFERENTE (Colisión asíncrona)
-                if (isset($db_by_id[$id_json]) && trim(mb_strtolower($db_by_id[$id_json]['nombre'], 'UTF-8')) !== $nombre_json_norm) {
-                    // Forzamos inserción SIN ID para que MySQL le asigne el siguiente ID automático disponible libre de culpas
-                    $stmtInsertSinId->execute([$nombre_json, $precio_json, $categoria_json]);
-                    $nuevo_id = $pdo->lastInsertId();
-                    
-                    $clash_resueltos[] = [
-                        'nombre' => $nombre_json,
-                        'id_anterior' => $id_json,
-                        'id_nuevo' => $nuevo_id,
-                        'razon' => 'ID #' . $id_json . ' ocupado por: "' . $db_by_id[$id_json]['nombre'] . '".'
-                    ];
-                } else {
-                    // REGLA 3: Inserción limpia respetando el ID original o actualizándolo si es idéntico
-                    $stmtInsertSync->execute([$id_json, $nombre_json, $precio_json, $categoria_json]);
-                    
-                    if (!isset($db_by_id[$id_json])) {
-                        $nuevos_importados[] = [
-                            'id' => $id_json,
-                            'nombre' => $nombre_json
-                        ];
-                    }
+                if (isset($db_by_name[$nombre_json_norm])) {
+                    $ignorados[] = ['nombre' => $nombre_json];
+                    continue;
+                }
 
-                    // Actualizamos memoria temporal
-                    $db_by_id[$id_json] = [
-                        'id' => $id_json,
-                        'nombre' => $nombre_json,
-                        'precio' => $precio_json,
-                        'categoria' => $categoria_json
-                    ];
-                    $db_by_name[$nombre_json_norm] = $db_by_id[$id_json];
+                if (isset($db_by_id[$id_json]) && trim(mb_strtolower($db_by_id[$id_json]['nombre'], 'UTF-8')) !== $nombre_json_norm) {
+                    $stmtInsertSinId->execute([$nombre_json, $precio_json, $categoria_json, 0]);
+                    $clash_resueltos[] = ['nombre' => $nombre_json];
+                } else {
+                    $stmtInsertSync->execute([$id_json, $nombre_json, $precio_json, $categoria_json, 0]);
+                    if (!isset($db_by_id[$id_json])) {
+                        $nuevos_importados[] = ['nombre' => $nombre_json];
+                    }
                 }
             }
 
@@ -216,13 +199,14 @@ try {
                 'status' => 'ok',
                 'ignorados' => $ignorados,
                 'clash_resueltos' => $clash_resueltos,
-                'nuevos_importados' => $nuevos_importados
+                'nuevos_importados' => $nuevos_importados,
+                'eliminados_sincronizados' => $eliminados_sincronizados
             ]);
             exit;
 
         } catch (Exception $e) {
             $pdo->rollBack();
-            echo json_encode(['status' => 'error', 'msg' => 'Error de consistencia SQL: ' . $e->getMessage()]);
+            echo json_encode(['status' => 'error', 'msg' => 'Error SQL: ' . $e->getMessage()]);
             exit;
         }
     }
